@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reloj Digital - Sencillo con Animación</title>
+  <style>
+    :root{
+      --bg:#0f1724; /* fondo oscuro */
+      --card:#0b1220;
+      --accent:#4ee1a0; /* verde suave */
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{
+      display:grid;place-items:center;padding:20px;background:radial-gradient(1000px 600px at 10% 10%, rgba(78,225,160,0.06), transparent), linear-gradient(180deg,#071026 0%, var(--bg) 100%);
+      color:white;
+    }
+
+    /* tarjeta */
+    .clock-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      backdrop-filter: blur(6px);
+      border:1px solid rgba(255,255,255,0.06);
+      padding:28px 36px;
+      border-radius:18px;
+      box-shadow: 0 12px 30px rgba(2,6,23,0.6);
+      display:inline-flex;flex-direction:column;align-items:center;gap:10px;
+      min-width:320px;text-align:center;
+    }
+
+    /* el reloj */
+    .time{
+      display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:2px;
+      font-size:3.8rem;line-height:1; font-variant-numeric:tabular-nums;
+    }
+
+    /* cada bloque (HH, MM, SS) */
+    .block{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:12px 16px;border-radius:10px;min-width:80px;display:inline-grid;place-items:center;
+      transition:transform 220ms cubic-bezier(.2,.9,.3,1), box-shadow 220ms;
+    }
+
+    /* efecto al actualizar */
+    .tick .block{transform: translateY(-6px) scale(1.02);box-shadow:0 10px 30px rgba(78,225,160,0.06)}
+
+    /* dígitos */
+    .digits{font-size:1em;color:var(--accent);text-shadow:0 6px 18px rgba(78,225,160,0.08)}
+    .label{font-size:0.7rem;color:var(--muted);margin-top:6px}
+
+    /* dos puntos parpadeantes */
+    .colon{font-weight:900;font-size:1em;opacity:1;animation:blink 1s steps(1, start) infinite}
+    @keyframes blink{50%{opacity:0}100%{opacity:1}}
+
+    /* título pequeño */
+    .title{font-size:0.95rem;color:var(--muted)}
+
+    /* responsivo */
+    @media (max-width:420px){
+      .time{font-size:2.2rem;gap:8px}
+      .block{min-width:60px;padding:10px 12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="clock-card" id="card">
+    <div class="title">Reloj digital sencillo — animado</div>
+
+    <div class="time" id="time">
+      <div class="block"><div class="digits" id="hh">00</div></div>
+      <div class="colon">:</div>
+      <div class="block"><div class="digits" id="mm">00</div></div>
+      <div class="colon">:</div>
+      <div class="block"><div class="digits" id="ss">00</div></div>
+    </div>
+
+    <div class="label">Formato 24 horas — pulsa para alternar 12/24</div>
+  </div>
+
+  <script>
+    // Configuración: 24h por defecto
+    let use24 = true;
+
+    const hhEl = document.getElementById('hh');
+    const mmEl = document.getElementById('mm');
+    const ssEl = document.getElementById('ss');
+    const timeWrap = document.getElementById('time');
+    const card = document.getElementById('card');
+
+    function two(n){return n<10? '0'+n: ''+n}
+
+    function updateTime(){
+      const d = new Date();
+      let h = d.getHours();
+      const m = d.getMinutes();
+      const s = d.getSeconds();
+
+      // si no es 24h, convertir a 12h y añadir AM/PM
+      if(!use24){
+        const am = h < 12;
+        let h12 = h % 12; if(h12 === 0) h12 = 12;
+        hhEl.textContent = two(h12);
+        // etiqueta AM/PM (opcional): creamos/removemos
+        if(!document.getElementById('ampm')){
+          const lbl = document.createElement('div'); lbl.id = 'ampm'; lbl.className='label'; lbl.style.marginTop='8px'; lbl.textContent = am? 'AM':'PM';
+          card.appendChild(lbl);
+        } else {
+          document.getElementById('ampm').textContent = am? 'AM':'PM';
+        }
+      } else {
+        // 24h
+        hhEl.textContent = two(h);
+        const ampm = document.getElementById('ampm'); if(ampm) ampm.remove();
+      }
+
+      mmEl.textContent = two(m);
+      ssEl.textContent = two(s);
+
+      // animación: aplicar clase que hace "salto" y quitarla rápido
+      timeWrap.classList.add('tick');
+      clearTimeout(timeWrap._tickTimer);
+      timeWrap._tickTimer = setTimeout(()=> timeWrap.classList.remove('tick'), 260);
+    }
+
+    // Actualizar cada 1s on the second boundary for smoothness
+    function startClock(){
+      updateTime();
+      // calcular tiempo hasta el próximo segundo exacto
+      const now = new Date();
+      const msToNext = 1000 - now.getMilliseconds();
+      setTimeout(()=>{
+        updateTime();
+        setInterval(updateTime, 1000);
+      }, msToNext);
+    }
+
+    // alternar formato al hacer clic en la tarjeta
+    card.addEventListener('click', ()=>{ use24 = !use24; updateTime(); });
+
+    startClock();
+  </script>
+</body>
+</html>
